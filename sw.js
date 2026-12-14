@@ -1,4 +1,4 @@
-const CACHE_NAME = 'unsa-energie-v36';
+const CACHE_NAME = 'unsa-energie-v37';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
