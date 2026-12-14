@@ -67,6 +67,24 @@ textarea.input{resize:vertical;min-height:80px;}
 .msg-a-input input{flex:1;border:2px solid var(--g200);border-radius:20px;padding:9px 16px;font-family:'DM Sans';font-size:13px;outline:none;}.msg-a-input input:focus{border-color:var(--cyan);}
 .msg-a-input button{width:38px;height:38px;border-radius:50%;background:var(--cyan);color:var(--white);border:none;font-size:16px;cursor:pointer;}
 @media(max-width:768px){.sidebar{width:100%;position:relative;border-right:none;border-bottom:1px solid var(--g200);}.content{margin-left:0;}.admin-wrap.show{flex-direction:column;}.stats-row{grid-template-columns:1fr 1fr;}}
+/* STATISTIQUES */
+.st-period{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;}
+.st-period button{border:2px solid var(--g200);background:var(--white);border-radius:100px;padding:6px 14px;font-family:'Outfit';font-weight:600;font-size:12px;color:var(--g500);cursor:pointer;}
+.st-period button.active{border-color:var(--cyan);background:var(--cyan-light);color:var(--cyan-dark);}
+.st-chart{display:flex;align-items:flex-end;gap:2px;height:140px;padding:6px 0;border-bottom:1px solid var(--g200);}
+.st-bar{flex:1;height:100%;display:flex;align-items:flex-end;}
+.st-bar div{width:100%;background:var(--cyan);border-radius:3px 3px 0 0;min-height:1px;}
+.st-bar:hover div{background:var(--mag);}
+.st-axis{display:flex;justify-content:space-between;font-size:11px;color:var(--g400);margin-top:4px;}
+.st-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:900px){.st-cols{grid-template-columns:1fr;}}
+.st-row{display:grid;grid-template-columns:minmax(0,1.4fr) 1fr 44px;gap:10px;align-items:center;font-size:12px;margin-bottom:7px;}
+.st-k{color:var(--g700);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.st-track{height:8px;background:var(--g100);border-radius:4px;overflow:hidden;display:block;}
+.st-track span{display:block;height:100%;background:var(--cyan);border-radius:4px;}
+.st-n{font-family:'Outfit';font-weight:700;color:var(--g900);text-align:right;}
+.st-h{font-family:'Outfit';font-weight:700;font-size:14px;color:var(--g900);margin-bottom:12px;}
+.adh-type{font-size:11px;padding:4px 8px;border:2px solid var(--g200);border-radius:8px;background:var(--white);font-family:'DM Sans';color:var(--g700);}
 </style>
 </head>
 <body>
@@ -88,6 +106,7 @@ textarea.input{resize:vertical;min-height:80px;}
 <div class="sb-user"><div class="sb-av" id="sbAv">AH</div><div><div class="sb-un" id="sbName">Admin</div><div class="sb-ur">Administrateur</div></div></div>
 <div class="sb-nav">
 <a class="active" onclick="showP('dash',this)">📊 Dashboard</a>
+<a onclick="showP('stats',this)">📈 Statistiques</a>
 <a onclick="showP('members',this)">📇 Base adhérents <span class="badge" id="mBadge" style="background:var(--cyan);">0</span></a>
 <a onclick="showP('adhreq',this)">📝 Demandes d'adhésion <span class="badge" id="rBadge">0</span></a>
 <a onclick="showP('verifs',this)">👥 Comptes du site</a>
@@ -109,6 +128,10 @@ textarea.input{resize:vertical;min-height:80px;}
 </div>
 <!-- VERIFICATIONS -->
 <div class="panel" id="pan-verifs"><div class="panel-hd"><h2>Comptes du site</h2><p>Un compte créé depuis le site est activé lorsque vous validez sa demande dans « Demandes d'adhésion ». Vous pouvez aussi valider ou retirer un statut manuellement ici.</p></div><div id="vList"></div></div>
+<!-- STATISTIQUES -->
+<div class="panel" id="pan-stats"><div class="panel-hd"><h2>Statistiques</h2><p>Fréquentation du site et clics, mesurés de façon anonyme (aucune donnée personnelle). Données conservées 13 mois.</p></div>
+<div class="st-period"><button data-d="7" onclick="loadStats(7)">7 jours</button><button data-d="30" onclick="loadStats(30)">30 jours</button><button data-d="90" onclick="loadStats(90)">90 jours</button><button data-d="365" onclick="loadStats(365)">12 mois</button></div>
+<div id="statsBody"></div></div>
 <!-- DEMANDES D'ADHÉSION -->
 <div class="panel" id="pan-adhreq"><div class="panel-hd"><h2>Demandes d'adhésion</h2><p><strong>Création de compte</strong> : vérifiez que la personne est bien adhérente (indicateur « base adhérents »), puis validez pour activer son accès. <strong>Demande d'adhésion</strong> (page « Adhérer ») : une fois validée, la personne est ajoutée à la base adhérents.</p></div>
 <div id="adhReqList"></div></div>
@@ -118,6 +141,7 @@ textarea.input{resize:vertical;min-height:80px;}
 <input class="input" id="mSearch" type="search" placeholder="Rechercher : nom, e-mail, téléphone, collège, unité…" oninput="renderMembers()" style="flex:1;min-width:220px;"/>
 <select class="input" id="mFilterSynd" onchange="renderMembers()" style="width:auto;"><option value="">Tous les syndicats</option></select>
 <select class="input" id="mFilterSit" onchange="renderMembers()" style="width:auto;"><option value="">Toutes situations</option></select>
+<select class="input" id="mFilterType" onchange="renderMembers()" style="width:auto;"><option value="">Tous types d'adhésion</option><option value="simple">Adhésion simple (UNSA)</option><option value="double">Adhésion double (Alliance)</option><option value="none">Type non renseigné</option></select>
 <label class="btn btn-outline btn-sm" style="width:auto;margin:0;">📥 Importer un Excel<input type="file" id="mImport" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importMembers(event)"/></label>
 </div>
 <div id="mCount" class="card-meta" style="margin:4px 0 12px;"></div>
@@ -170,7 +194,7 @@ async function sendPush(title,body,userIds,url){
 async function adherentIds(){const {data}=await sb.from('unsa_profiles').select('id').eq('adherent_verified',true);return (data||[]).map(p=>p.id);}
 function pushToast(r){toast(r.ok?(r.total?`📢 Notification envoyée (${r.sent}/${r.total} appareil${r.total>1?'s':''})`:'Aucun appareil abonné pour le moment'):'Échec de la notification : '+(r.error||'erreur'),r.ok?'ok':'err');}
 
-const REGIONS=["Auvergne-Rhône-Alpes", "Bourgogne-Franche-Comté", "Bretagne", "Centre-Val de Loire", "Corse", "Grand Est", "Hauts-de-France", "Île-de-France", "Normandie", "Nouvelle-Aquitaine", "Occitanie", "Pays de la Loire", "Provence-Alpes-Côte d'Azur", "Guadeloupe", "Guyane", "Martinique", "Mayotte", "La Réunion"];
+const REGIONS=["Auvergne-Rhône-Alpes", "Bourgogne-Franche-Comté", "Centre-Ouest", "Corse", "Grand Est", "Hauts-de-France", "Île-de-France", "Normandie", "Nouvelle-Aquitaine", "Occitanie", "Provence-Alpes-Côte d'Azur", "Guadeloupe", "Guyane", "Martinique", "Mayotte", "La Réunion"];
 function regionOptions(sel){return '<option value="">National</option>'+REGIONS.map(r=>`<option${r===sel?' selected':''}>${esc(r)}</option>`).join('');}
 function fillRegionSelects(){document.querySelectorAll('select.region-select').forEach(s=>{REGIONS.forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r;s.appendChild(o);});});}
 
@@ -190,7 +214,7 @@ async function adminLogin(){
   loadDash();
 }
 async function adminLogout(){await sb.auth.signOut();location.reload();}
-function showP(id,el){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById('pan-'+id).classList.add('active');document.querySelectorAll('.sb-nav a').forEach(a=>a.classList.remove('active'));if(el)el.classList.add('active');if(id==='dash')loadDash();if(id==='members')loadMembers();if(id==='adhreq')loadAdhReqs();if(id==='verifs')loadVerifs();if(id==='actus')loadActus();if(id==='faq')loadFaqAdmin();if(id==='regions')loadRegionsAdmin();if(id==='documents')loadAdminDocs();if(id==='events')loadAdminEvents();}
+function showP(id,el){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById('pan-'+id).classList.add('active');document.querySelectorAll('.sb-nav a').forEach(a=>a.classList.remove('active'));if(el)el.classList.add('active');if(id==='dash')loadDash();if(id==='members')loadMembers();if(id==='stats')loadStats();if(id==='adhreq')loadAdhReqs();if(id==='verifs')loadVerifs();if(id==='actus')loadActus();if(id==='faq')loadFaqAdmin();if(id==='regions')loadRegionsAdmin();if(id==='documents')loadAdminDocs();if(id==='events')loadAdminEvents();}
 function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
 fillRegionSelects();
 
@@ -235,16 +259,25 @@ async function loadMembers(){
   fillSelect('mFilterSit',[...new Set(allMembers.map(m=>m.situation).filter(Boolean))].sort(),'Toutes situations');
   renderMembers();
 }
+function parseAdhType(v){v=String(v||'').toLowerCase();if(!v)return null;if(/double|alliance|cfe|2/.test(v))return 'double';if(/simple|unsa|1/.test(v))return 'simple';return null;}
+function adhTypeSelect(m){return `<select class="adh-type" title="Type d'adhésion" onchange="setAdhType('${m.id}',this.value)"><option value=""${!m.adhesion_type?' selected':''}>Type : non renseigné</option><option value="simple"${m.adhesion_type==='simple'?' selected':''}>Adhésion simple (UNSA)</option><option value="double"${m.adhesion_type==='double'?' selected':''}>Adhésion double (Alliance)</option></select>`;}
+async function setAdhType(id,v){
+  const {error}=await sb.from('unsa_members').update({adhesion_type:v||null}).eq('id',id);
+  if(error){toast('Erreur : '+error.message,'err');return;}
+  const m=allMembers.find(x=>x.id===id);if(m)m.adhesion_type=v||null;
+  toast('Type d\'adhésion enregistré','ok');renderMembers();
+}
 function renderMembers(){
   const q=document.getElementById('mSearch').value.trim().toLowerCase();
-  const synd=document.getElementById('mFilterSynd').value,sit=document.getElementById('mFilterSit').value;
+  const synd=document.getElementById('mFilterSynd').value,sit=document.getElementById('mFilterSit').value,typ=document.getElementById('mFilterType').value;
   const qDigits=q.replace(/\D/g,'');
   const accountEmails=new Set(Object.values(profilesCache).map(p=>(p.email||'').toLowerCase()));
-  const list=allMembers.filter(m=>(!synd||m.syndicat===synd)&&(!sit||m.situation===sit)&&(!q||[m.nom_complet,m.email,m.college,m.unite_irp,m.syndicat,m.situation].some(v=>(v||'').toLowerCase().includes(q))||(qDigits.length>=3&&(m.portable||'').includes(qDigits))));
-  document.getElementById('mCount').textContent=list.length+' adhérent'+(list.length>1?'s':'')+(list.length!==allMembers.length?' sur '+allMembers.length:'');
+  const list=allMembers.filter(m=>(!synd||m.syndicat===synd)&&(!sit||m.situation===sit)&&(!typ||(typ==='none'?!m.adhesion_type:m.adhesion_type===typ))&&(!q||[m.nom_complet,m.email,m.college,m.unite_irp,m.syndicat,m.situation].some(v=>(v||'').toLowerCase().includes(q))||(qDigits.length>=3&&(m.portable||'').includes(qDigits))));
+  const cT=t=>allMembers.filter(m=>t?m.adhesion_type===t:!m.adhesion_type).length;
+  document.getElementById('mCount').textContent=list.length+' adhérent'+(list.length>1?'s':'')+(list.length!==allMembers.length?' sur '+allMembers.length:'')+' · '+cT('simple')+' simple · '+cT('double')+' double · '+cT(null)+' non renseigné';
   document.getElementById('membersList').innerHTML=list.map(m=>{
     const hasAcc=m.email&&accountEmails.has(m.email.toLowerCase());
-    return `<div class="card"><div class="card-hd"><div><div class="card-title">${esc(m.nom_complet)} ${m.situation?'<span class="badge-s" style="background:var(--g100);color:var(--g600);margin-left:6px;">'+esc(m.situation)+'</span>':''}</div><div class="card-meta">${[m.syndicat,m.unite_irp,m.college,m.fonction].filter(Boolean).map(esc).join(' · ')}</div></div>${hasAcc?'<span class="badge-s b-approved">Compte créé</span>':''}</div><div style="display:flex;gap:8px;flex-wrap:wrap;">${m.email?`<a class="btn btn-cyan btn-xs" style="width:auto;text-decoration:none;" href="mailto:${encodeURIComponent(m.email).replace(/%40/g,'@')}">✉ ${esc(m.email)}</a>`:''}${m.portable?`<a class="btn btn-outline btn-xs" style="width:auto;text-decoration:none;" href="tel:${esc(m.portable)}">📞 ${esc(prettyPhone(m.portable))}</a>`:''}</div></div>`;
+    return `<div class="card"><div class="card-hd"><div><div class="card-title">${esc(m.nom_complet)} ${m.situation?'<span class="badge-s" style="background:var(--g100);color:var(--g600);margin-left:6px;">'+esc(m.situation)+'</span>':''}</div><div class="card-meta">${[m.syndicat,m.unite_irp,m.college,m.fonction].filter(Boolean).map(esc).join(' · ')}</div></div>${hasAcc?'<span class="badge-s b-approved">Compte créé</span>':''}</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">${adhTypeSelect(m)}${m.email?`<a class="btn btn-cyan btn-xs" style="width:auto;text-decoration:none;" href="mailto:${encodeURIComponent(m.email).replace(/%40/g,'@')}">✉ ${esc(m.email)}</a>`:''}${m.portable?`<a class="btn btn-outline btn-xs" style="width:auto;text-decoration:none;" href="tel:${esc(m.portable)}">📞 ${esc(prettyPhone(m.portable))}</a>`:''}</div></div>`;
   }).join('')||'<div style="color:var(--g400);padding:18px;text-align:center;font-size:13px;">'+(allMembers.length?'Aucun résultat.':'Base vide : importez le fichier Excel des adhérents.')+'</div>';
 }
 // Chargement à la demande de SheetJS (lecture des fichiers Excel)
@@ -261,8 +294,12 @@ async function importMembers(ev){
       nom_complet:pick(r,['adherents','adherent','nom','nomcomplet','nomprenom']),
       college:pick(r,['college'])||null,unite_irp:pick(r,['uniteirp','unite'])||null,fonction:pick(r,['fonction'])||null,
       situation:pick(r,['situationsyndicale','situation'])||null,syndicat:pick(r,['syndicat'])||null,
-      portable:fmtPhone(pick(r,['portable','telephone','tel','mobile']))||null,email:pick(r,['email','mail','courriel','adressemail'])||null
+      portable:fmtPhone(pick(r,['portable','telephone','tel','mobile']))||null,email:pick(r,['email','mail','courriel','adressemail'])||null,
+      adhesion_type:parseAdhType(pick(r,['typedadhesion','typeadhesion','adhesion','type','carte','cartes','alliance']))
     })).filter(r=>r.nom_complet);
+    // Fichier sans colonne « type d'adhésion » : on conserve le type déjà saisi pour chaque e-mail
+    const oldType=Object.fromEntries(allMembers.filter(m=>m.email&&m.adhesion_type).map(m=>[m.email.toLowerCase(),m.adhesion_type]));
+    recs.forEach(r=>{if(!r.adhesion_type&&r.email)r.adhesion_type=oldType[r.email.toLowerCase()]||null;});
     if(!recs.length){toast('Aucune ligne reconnue (colonne « Adhérents » attendue)','err');return;}
     if(!confirm(`Remplacer la base actuelle (${allMembers.length} adhérents) par les ${recs.length} adhérents du fichier « ${file.name} » ?`))return;
     // Insertion d'abord, suppression de l'ancienne base ensuite : rien n'est perdu si l'import échoue
@@ -272,6 +309,48 @@ async function importMembers(ev){
     for(let i=0;i<oldIds.length;i+=200){const {error}=await sb.from('unsa_members').delete().in('id',oldIds.slice(i,i+200));if(error)throw error;}
     toast(recs.length+' adhérents importés','ok');loadMembers();
   }catch(e){toast('Erreur import : '+(e.message||e),'err');}
+}
+
+// ═══ STATISTIQUES ═══
+let statsDays=30;
+const PAGE_LABELS={accueil:'Accueil',actus:'Actu',about:'Qui sommes-nous',faq:'FAQ',ieg:'Avantages IEG',adh:'Adhérer',espace:'Espace adhérent',documents:'Documents',events:'Événements',profil:'Profil'};
+const IEG_LABELS={offres:'« Voir les offres » (accueil)',site:"Site de l'association (accueil)",details:'« En savoir plus » (accueil)',page_offres:'« Voir les offres » (page IEG)',page_site:"Site de l'association (page IEG)"};
+const CONTACT_LABELS={national:'Ouverture — national',messagerie:'Envoi — messagerie',outlook:'Envoi — Outlook web',gmail:'Envoi — Gmail',copie:'Adresse copiée',messagerie_mobile:'Envoi — téléphone'};
+const DEVICE_LABELS={mobile:'Navigateur mobile',desktop:'Ordinateur',app:'Application installée'};
+const EVENT_LABELS=[['actu_open','Actus ouvertes'],['ieg_click','Clics Avantages IEG'],['contact_open','Ouvertures « Nous contacter »'],['contact_send','Envois / copies de contact'],['faq_open','Questions FAQ ouvertes'],['region_set','Régions choisies'],['push_enable','Notifications activées'],['push_disable','Notifications désactivées'],['install_click',"Clics « Installer l'app »"],['adhesion_submit',"Demandes d'adhésion"],['account_create','Comptes créés'],['login','Connexions adhérents'],['cta_click','Clics boutons accueil']];
+function fmtD(k){const [y,m,d]=k.split('-');return d+'/'+m;}
+async function loadStats(period){
+  if(period)statsDays=period;
+  document.querySelectorAll('.st-period button').forEach(b=>b.classList.toggle('active',+b.dataset.d===statsDays));
+  const el=document.getElementById('statsBody');el.innerHTML='<div class="card-meta">Chargement…</div>';
+  const {data:s,error}=await sb.rpc('unsa_stats',{p_days:statsDays});
+  if(error){el.innerHTML='<div class="err" style="display:block;">Erreur : '+esc(error.message)+'</div>';return;}
+  const ev=s.events||{};
+  const kpi=(n,l,c)=>`<div class="stat-card"><div class="stat-num" style="color:${c};">${n}</div><div class="stat-lbl">${l}</div></div>`;
+  const map=Object.fromEntries((s.per_day||[]).map(x=>[x.d,x]));
+  const days=[];
+  for(let i=statsDays-1;i>=0;i--){const dt=new Date(Date.now()-i*864e5);const k=dt.toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});days.push({d:k,v:(map[k]||{}).visits||0,u:(map[k]||{}).visitors||0});}
+  const max=Math.max(1,...days.map(x=>x.v));
+  const chart=`<div class="st-chart">${days.map(x=>`<div class="st-bar" title="${fmtD(x.d)} : ${x.v} visite(s), ${x.u} visiteur(s)"><div style="height:${Math.round(x.v/max*100)}%"></div></div>`).join('')}</div><div class="st-axis"><span>${fmtD(days[0].d)}</span><span>max ${max} visite(s)/jour</span><span>${fmtD(days[days.length-1].d)}</span></div>`;
+  const hrs=Array.from({length:24},(_,h)=>((s.hours||[]).find(x=>x.h===h)||{}).n||0);const hmax=Math.max(1,...hrs);
+  const hchart=`<div class="st-chart" style="height:90px;">${hrs.map((n,h)=>`<div class="st-bar" title="${h}h : ${n} visite(s)"><div style="height:${Math.round(n/hmax*100)}%;background:var(--mag);"></div></div>`).join('')}</div><div class="st-axis"><span>0h</span><span>12h</span><span>23h</span></div>`;
+  const bars=(rows,labels)=>{rows=(rows||[]).filter(r=>r.n);if(!rows.length)return '<div class="card-meta">Aucune donnée sur la période.</div>';const m=Math.max(...rows.map(r=>r.n));return rows.map(r=>`<div class="st-row"><span class="st-k" title="${esc(String((labels&&labels[r.k])||r.k||'—'))}">${esc(String((labels&&labels[r.k])||r.k||'—'))}</span><span class="st-track"><span style="width:${Math.max(3,Math.round(r.n/m*100))}%"></span></span><span class="st-n">${r.n}</span></div>`).join('');};
+  const card=(t,body)=>`<div class="card"><div class="st-h">${t}</div>${body}</div>`;
+  const freq=s.visitors?(s.visits/s.visitors).toFixed(1).replace('.',','):'0';
+  el.innerHTML=
+    `<div class="stats-row">${kpi(s.visits,'Visites','var(--cyan)')}${kpi(s.visitors,'Visiteurs uniques','#10B981')}${kpi(s.pageviews,'Pages vues','#F59E0B')}${kpi(freq,'Visites par visiteur','var(--mag)')}</div>`+
+    `<div class="stats-row">${kpi(s.returning,'Visiteurs revenus','var(--cyan)')}${kpi(s.member_visits,'Visites d\'adhérents','#10B981')}${kpi(ev.actu_open||0,'Actus ouvertes','#F59E0B')}${kpi(ev.ieg_click||0,'Clics Avantages IEG','var(--mag)')}</div>`+
+    card('Visites par jour',chart)+
+    `<div class="st-cols">`+
+      card('Pages les plus vues',bars(s.pages,PAGE_LABELS))+
+      card('Actus les plus lues',bars(s.top_actus))+
+      card('Avantages IEG',bars(s.ieg,IEG_LABELS))+
+      card('Nous contacter',bars(s.contact,CONTACT_LABELS))+
+      card('Régions des visiteurs',bars(s.regions))+
+      card('Appareils',bars(s.devices,DEVICE_LABELS))+
+      card('Heures de visite',hchart)+
+      card('Actions',bars(EVENT_LABELS.map(([k,l])=>({k:l,n:ev[k]||0}))))+
+    `</div>`;
 }
 
 // ═══ DEMANDES D'ADHÉSION ═══
